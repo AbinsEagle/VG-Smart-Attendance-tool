@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/Attendance Tool V9 1.html" }
+  ]
+}
