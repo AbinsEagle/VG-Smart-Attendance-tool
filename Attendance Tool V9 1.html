@@ -5,6 +5,11 @@
   <title>Attendance Calculator</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
+  <!-- animate.css: entrance animations for result cards -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+  <!-- Toastify: toast notifications for clipboard feedback -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" />
+
   <style>
     :root {
       --text: #f5f7fb;
@@ -321,6 +326,34 @@
       margin-top: 18px;
     }
 
+    /* animate.css: override default margin so staggered cards don't jump */
+    .result-grid .animate__animated {
+      margin-top: 0;
+    }
+
+    .copy-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .btn-copy {
+      width: auto;
+      padding: 9px 18px;
+      font-size: 13px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.20);
+      border-radius: 10px;
+      color: #ffffff;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+
+    .btn-copy:hover {
+      background: rgba(255,255,255,0.18);
+    }
+
     .corner-logo {
       position: fixed;
       right: 18px;
@@ -444,7 +477,7 @@
           </select>
         </div>
       </div>
-      <div class="helper">Leave HH/MM/SS blank if you haven’t punched out yet.</div>
+      <div class="helper">Leave HH/MM/SS blank if you haven't punched out yet.</div>
     </div>
 
     <div class="button-row">
@@ -458,6 +491,11 @@
   <img class="corner-logo" src="https://companieslogo.com/img/orig/VGUARD.NS-9096c733.png" alt="V-Guard Logo" />
 
   <div class="corner-credit">Vibe coded by R&amp;D MED</div>
+
+  <!-- Clipboard.js: copy-to-clipboard without Flash -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.11/clipboard.min.js"></script>
+  <!-- Toastify: lightweight toast notifications -->
+  <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 
   <script>
     function setupTimeInputNavigation(ids) {
@@ -495,6 +533,50 @@
       document.getElementById("outAP").value = "AM";
       document.getElementById("result").innerHTML = "";
       document.getElementById("outHH").focus();
+    }
+
+    /* Renders result HTML, animates cards, and wires up copy button. */
+    function showResults(html, isError) {
+      const result = document.getElementById("result");
+      result.innerHTML = html;
+
+      // animate.css: staggered fadeInUp for each card
+      result.querySelectorAll(".section, .error").forEach((el, i) => {
+        el.classList.add("animate__animated", "animate__fadeInUp");
+        el.style.animationDelay = `${i * 0.07}s`;
+        el.style.animationDuration = "0.38s";
+      });
+
+      if (isError) return;
+
+      // Clipboard.js: add copy button after result cards
+      const copyRow = document.createElement("div");
+      copyRow.className = "copy-row";
+      copyRow.innerHTML = `<button class="btn-copy" id="copyBtn" data-clipboard-target="#result">Copy Results</button>`;
+      result.appendChild(copyRow);
+
+      const cb = new ClipboardJS("#copyBtn", {
+        text: () => result.innerText.replace(/Copy Results\s*$/, "").trim()
+      });
+
+      cb.on("success", (e) => {
+        e.clearSelection();
+        Toastify({
+          text: "Results copied to clipboard",
+          duration: 2200,
+          gravity: "bottom",
+          position: "right",
+          style: {
+            background: "rgba(20, 24, 36, 0.92)",
+            color: "#7cffb2",
+            borderRadius: "12px",
+            border: "1px solid rgba(124,255,178,0.30)",
+            fontSize: "13px",
+            padding: "10px 18px",
+            boxShadow: "0 6px 20px rgba(0,0,0,0.30)"
+          }
+        }).showToast();
+      });
     }
 
     function parseTimeFromParts(hh, mm, ss, ap, optional = false) {
@@ -591,7 +673,7 @@
       );
 
       if (punchIn === "INVALID") {
-        result.innerHTML = `<div class="error">Invalid punch‑in time. Please enter valid HH, MM, SS and AM/PM.</div>`;
+        showResults(`<div class="error">Invalid punch‑in time. Please enter valid HH, MM, SS and AM/PM.</div>`, true);
         return;
       }
 
@@ -604,7 +686,7 @@
       );
 
       if (punchOut === "INVALID") {
-        result.innerHTML = `<div class="error">Invalid punch‑out time. Fill all punch‑out fields correctly, or leave all three HH/MM/SS blank.</div>`;
+        showResults(`<div class="error">Invalid punch‑out time. Fill all punch‑out fields correctly, or leave all three HH/MM/SS blank.</div>`, true);
         return;
       }
 
@@ -617,13 +699,13 @@
       const SEVEN_PM = 19 * 60;
 
       if (punchIn < EIGHT_AM || punchIn > SEVEN_PM) {
-        result.innerHTML = `<div class="error">Punch‑in time must be between <b>08:00 AM</b> and <b>07:00 PM</b>.</div>`;
+        showResults(`<div class="error">Punch‑in time must be between <b>08:00 AM</b> and <b>07:00 PM</b>.</div>`, true);
         return;
       }
 
       if (punchOut !== null) {
         if (punchOut < EIGHT_AM || punchOut > SEVEN_PM) {
-          result.innerHTML = `<div class="error">Punch‑out time must be between <b>08:00 AM</b> and <b>07:00 PM</b>.</div>`;
+          showResults(`<div class="error">Punch‑out time must be between <b>08:00 AM</b> and <b>07:00 PM</b>.</div>`, true);
           return;
         }
       }
@@ -652,7 +734,7 @@
           `;
         }
 
-        result.innerHTML = `
+        showResults(`
           <div class="result-grid case1">
             <div class="section">
               <h2>Full Day <span class="pill">Planning</span></h2>
@@ -667,7 +749,7 @@
               <div class="line"><b>Punch‑out:</b> ${formatTime(earliestLeavePunchOut)}</div>
             </div>
           </div>
-        `;
+        `);
         return;
       }
 
@@ -675,20 +757,20 @@
          CASE 2: Punch-out entered
          ================================================= */
       if (punchOut <= punchIn) {
-        result.innerHTML = `<div class="error">Punch‑out must be after punch‑in.</div>`;
+        showResults(`<div class="error">Punch‑out must be after punch‑in.</div>`, true);
         return;
       }
 
       const worked = punchOut - punchIn;
 
       if (worked >= FULL_DAY) {
-        result.innerHTML = `
+        showResults(`
           <div class="section">
             <h2>No Leave Required</h2>
             <div class="line"><b>Worked:</b> ${formatDuration(worked)}</div>
             <div class="line ok">✅ 9 hours requirement is met.</div>
           </div>
-        `;
+        `);
         return;
       }
 
@@ -780,7 +862,7 @@
         }
       }
 
-      result.innerHTML = `
+      showResults(`
         <div class="section">
           <h2>Hourly Leave Recommendation</h2>
           <div class="line"><b>Worked:</b> ${formatDuration(worked)}</div>
@@ -791,7 +873,7 @@
           ${halfDaySuggestion}
           ${additionalHalfDayLine}
         </div>
-      `;
+      `);
     }
   </script>
 </body>
