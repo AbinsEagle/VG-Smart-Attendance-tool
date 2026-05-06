@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Attendance Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root {
+      --text: #f5f7fb;
+      --text-soft: #dbe3f0;
+      --muted: #b7c3d6;
+      --border: rgba(255, 255, 255, 0.18);
+      --ok: #7CFFB2;
+      --warn: #FFD36A;
+      --error: #FF9090;
+      --shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
+      --radius: 16px;
+      --backdrop: blur(14px) saturate(130%);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 760px;
+      margin: 32px auto;
+      padding: 20px;
+      color: var(--text);
+      position: relative;
+      z-index: 0;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: url("https://wallpaperaccess.com/full/2688491.jpg") center/cover no-repeat;
+      z-index: -2;
+      transform: scale(1.02);
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(
+          180deg,
+          rgba(5, 8, 16, 0.45) 0%,
+          rgba(8, 12, 22, 0.56) 45%,
+          rgba(3, 6, 12, 0.72) 100%
+        );
+      z-index: -1;
+    }
+
+    h1 {
+      font-size: 30px;
+      margin: 0 0 8px 0;
+      color: #ffffff;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.30);
+    }
+
+    .subtext {
+      color: var(--text-soft);
+      margin-bottom: 24px;
+      font-size: 14px;
+      line-height: 1.6;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.20);
+    }
+
+    .panel {
+      background: linear-gradient(
+        180deg,
+        rgba(255,255,255,0.10),
+        rgba(255,255,255,0.04)
+      );
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      backdrop-filter: var(--backdrop);
+      -webkit-backdrop-filter: var(--backdrop);
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+
+    .helper {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1.1fr;
+      gap: 10px;
+    }
+
+    .segment {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .segment small {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px 12px;
+      font-size: 16px;
+      border-radius: 12px;
+      outline: none;
+      transition:
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        background 0.18s ease,
+        transform 0.08s ease;
+    }
+
+    input,
+    select {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.08);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    input::placeholder {
+      color: rgba(226, 232, 240, 0.58);
+    }
+
+    input:focus,
+    select:focus {
+      border-color: rgba(255,255,255,0.30);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.12);
+    }
+
+    input {
+      text-align: center;
+      font-weight: 600;
+    }
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      font-weight: 600;
+    }
+
+    select option {
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      font-weight: bold;
+      color: white;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(
+        180deg,
+        rgba(255,255,255,0.20),
+        rgba(255,255,255,0.12)
+      );
+      border-color: rgba(255,255,255,0.18);
+      color: #ffffff;
+      flex: 1 1 220px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.18);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(
+        180deg,
+        rgba(255,255,255,0.26),
+        rgba(255,255,255,0.16)
+      );
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.09);
+      color: #f8fafc;
+      flex: 0 0 auto;
+      width: auto;
+      min-width: 140px;
+      border-color: rgba(255,255,255,0.14);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.14);
+    }
+
+    .section {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(
+        180deg,
+        rgba(255,255,255,0.12),
+        rgba(255,255,255,0.06)
+      );
+      box-shadow: var(--shadow);
+      backdrop-filter: var(--backdrop);
+      -webkit-backdrop-filter: var(--backdrop);
+    }
+
+    .section h2 {
+      margin: 0 0 10px 0;
+      font-size: 18px;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+
+    .line {
+      margin: 7px 0;
+      line-height: 1.6;
+      color: var(--text-soft);
+    }
+
+    .line b {
+      color: #ffffff;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .ok {
+      color: var(--ok);
+      font-weight: bold;
+    }
+
+    .warn {
+      color: var(--warn);
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .error {
+      margin-top: 18px;
+      color: #fff0f0;
+      font-weight: bold;
+      padding: 14px;
+      border: 1px solid rgba(255, 144, 144, 0.45);
+      background: rgba(120, 14, 26, 0.28);
+      border-radius: 14px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text-soft);
+      font-size: 12px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .split-block {
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px dashed rgba(255,255,255,0.22);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .corner-logo {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 110px;
+      max-width: 22vw;
+      height: auto;
+      z-index: 20;
+      opacity: 0.92;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.28));
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .corner-credit {
+      position: fixed;
+      left: 16px;
+      bottom: 14px;
+      z-index: 20;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.34);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    @media (min-width: 700px) {
+      .result-grid.case1 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .time-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .button-row {
+        flex-direction: column;
+      }
+
+      .btn-secondary,
+      .btn-primary {
+        width: 100%;
+        min-width: unset;
+      }
+
+      .corner-logo {
+        width: 84px;
+        max-width: 26vw;
+        right: 12px;
+        bottom: 12px;
+      }
+
+      .corner-credit {
+        left: 12px;
+        bottom: 10px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Attendance Calculator</h1>
+  <div class="subtext">
+    Enter punch‑in time. Punch‑out is optional. All times must be between <b>08:00 AM</b> and <b>07:00 PM</b>.
+  </div>
+
+  <div class="panel">
+    <div class="field">
+      <div class="field-head">
+        <label>Punch‑in Time</label>
+      </div>
+      <div class="time-grid">
+        <div class="segment">
+          <small>HH</small>
+          <input id="inHH" value="09" maxlength="2" inputmode="numeric" placeholder="HH" />
+        </div>
+        <div class="segment">
+          <small>MM</small>
+          <input id="inMM" value="00" maxlength="2" inputmode="numeric" placeholder="MM" />
+        </div>
+        <div class="segment">
+          <small>SS</small>
+          <input id="inSS" value="00" maxlength="2" inputmode="numeric" placeholder="SS" />
+        </div>
+        <div class="segment">
+          <small>AM / PM</small>
+          <select id="inAP">
+            <option>AM</option>
+            <option>PM</option>
+          </select>
+        </div>
+      </div>
+      <div class="helper">Example: 09 : 15 : 00 AM</div>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label>Punch‑out Time <span class="muted">(optional)</span></label>
+      </div>
+      <div class="time-grid">
+        <div class="segment">
+          <small>HH</small>
+          <input id="outHH" maxlength="2" inputmode="numeric" placeholder="HH" />
+        </div>
+        <div class="segment">
+          <small>MM</small>
+          <input id="outMM" maxlength="2" inputmode="numeric" placeholder="MM" />
+        </div>
+        <div class="segment">
+          <small>SS</small>
+          <input id="outSS" maxlength="2" inputmode="numeric" placeholder="SS" />
+        </div>
+        <div class="segment">
+          <small>AM / PM</small>
+          <select id="outAP">
+            <option>AM</option>
+            <option>PM</option>
+          </select>
+        </div>
+      </div>
+      <div class="helper">Leave HH/MM/SS blank if you haven’t punched out yet.</div>
+    </div>
+
+    <div class="button-row">
+      <button class="btn-primary" onclick="calculate()">Calculate</button>
+      <button class="btn-secondary" type="button" onclick="clearPunchOut()">Clear Punch‑out</button>
+    </div>
+  </div>
+
+  <div id="result"></div>
+
+  <img class="corner-logo" src="https://companieslogo.com/img/orig/VGUARD.NS-9096c733.png" alt="V-Guard Logo" />
+
+  <div class="corner-credit">Vibe coded by R&amp;D MED</div>
+
+  <script>
+    function setupTimeInputNavigation(ids) {
+      ids.forEach((id, index) => {
+        const input = document.getElementById(id);
+
+        input.addEventListener("input", () => {
+          input.value = input.value.replace(/\D/g, "").slice(0, 2);
+
+          if (input.value.length === 2 && index < ids.length - 1) {
+            document.getElementById(ids[index + 1]).focus();
+            document.getElementById(ids[index + 1]).select();
+          }
+        });
+
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && input.value.length === 0 && index > 0) {
+            const prev = document.getElementById(ids[index - 1]);
+            prev.focus();
+            prev.select();
+          }
+        });
+
+        input.addEventListener("focus", () => input.select());
+      });
+    }
+
+    setupTimeInputNavigation(["inHH", "inMM", "inSS"]);
+    setupTimeInputNavigation(["outHH", "outMM", "outSS"]);
+
+    function clearPunchOut() {
+      document.getElementById("outHH").value = "";
+      document.getElementById("outMM").value = "";
+      document.getElementById("outSS").value = "";
+      document.getElementById("outAP").value = "AM";
+      document.getElementById("result").innerHTML = "";
+      document.getElementById("outHH").focus();
+    }
+
+    function parseTimeFromParts(hh, mm, ss, ap, optional = false) {
+      const hRaw = hh.trim();
+      const mRaw = mm.trim();
+      const sRaw = ss.trim();
+
+      if (optional && hRaw === "" && mRaw === "" && sRaw === "") {
+        return null;
+      }
+
+      if (hRaw === "" || mRaw === "" || sRaw === "") {
+        return "INVALID";
+      }
+
+      const h = Number(hRaw);
+      const min = Number(mRaw);
+      const sec = Number(sRaw);
+
+      if (
+        Number.isNaN(h) || Number.isNaN(min) || Number.isNaN(sec) ||
+        h < 1 || h > 12 ||
+        min < 0 || min > 59 ||
+        sec < 0 || sec > 59
+      ) {
+        return "INVALID";
+      }
+
+      let hour24 = h;
+      if (ap === "AM") {
+        hour24 = (h === 12) ? 0 : h;
+      } else {
+        hour24 = (h === 12) ? 12 : h + 12;
+      }
+
+      return hour24 * 60 + min + sec / 60;
+    }
+
+    function formatTime(totalMinutes) {
+      totalMinutes = ((totalMinutes % 1440) + 1440) % 1440;
+
+      let h = Math.floor(totalMinutes / 60);
+      let m = Math.floor(totalMinutes % 60);
+      let s = Math.round((totalMinutes % 1) * 60);
+
+      if (s === 60) {
+        s = 0;
+        m += 1;
+      }
+      if (m === 60) {
+        m = 0;
+        h += 1;
+      }
+      h = h % 24;
+
+      const ap = h >= 12 ? "PM" : "AM";
+      const hour12 = h % 12 || 12;
+
+      if (s !== 0) {
+        return `${String(hour12).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")} ${ap}`;
+      }
+      return `${String(hour12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ap}`;
+    }
+
+    function roundUp15(minutes) {
+      return Math.ceil(minutes / 15) * 15;
+    }
+
+    function ceilClockTo15(totalMinutes) {
+      return Math.ceil(totalMinutes / 15) * 15;
+    }
+
+    function formatDuration(minutes) {
+      const rounded = Math.round(minutes);
+      const hrs = Math.floor(rounded / 60);
+      const mins = rounded % 60;
+
+      if (rounded === 0) return "0 hrs";
+      if (hrs === 0) return `${mins} mins`;
+      if (mins === 0) return `${hrs} hr${hrs > 1 ? "s" : ""}`;
+      return `${hrs} hr${hrs > 1 ? "s" : ""} ${mins} mins`;
+    }
+
+    function calculate() {
+      const result = document.getElementById("result");
+      result.innerHTML = "";
+
+      const punchIn = parseTimeFromParts(
+        document.getElementById("inHH").value,
+        document.getElementById("inMM").value,
+        document.getElementById("inSS").value,
+        document.getElementById("inAP").value,
+        false
+      );
+
+      if (punchIn === "INVALID") {
+        result.innerHTML = `<div class="error">Invalid punch‑in time. Please enter valid HH, MM, SS and AM/PM.</div>`;
+        return;
+      }
+
+      const punchOut = parseTimeFromParts(
+        document.getElementById("outHH").value,
+        document.getElementById("outMM").value,
+        document.getElementById("outSS").value,
+        document.getElementById("outAP").value,
+        true
+      );
+
+      if (punchOut === "INVALID") {
+        result.innerHTML = `<div class="error">Invalid punch‑out time. Fill all punch‑out fields correctly, or leave all three HH/MM/SS blank.</div>`;
+        return;
+      }
+
+      const FULL_DAY = 9 * 60;
+      const HALF_DAY = 4.5 * 60;
+      const MIN_HOURLY = 2 * 60;
+      const TEN_AM = 10 * 60;
+      const EIGHT_AM = 8 * 60;
+      const FIVE_PM = 17 * 60;
+      const SEVEN_PM = 19 * 60;
+
+      if (punchIn < EIGHT_AM || punchIn > SEVEN_PM) {
+        result.innerHTML = `<div class="error">Punch‑in time must be between <b>08:00 AM</b> and <b>07:00 PM</b>.</div>`;
+        return;
+      }
+
+      if (punchOut !== null) {
+        if (punchOut < EIGHT_AM || punchOut > SEVEN_PM) {
+          result.innerHTML = `<div class="error">Punch‑out time must be between <b>08:00 AM</b> and <b>07:00 PM</b>.</div>`;
+          return;
+        }
+      }
+
+      /* =================================================
+         CASE 1: Punch-out not entered
+         ================================================= */
+      if (punchOut === null) {
+        let lateLeave = 0;
+
+        if (punchIn > TEN_AM) {
+          lateLeave = Math.max(MIN_HOURLY, roundUp15(punchIn - TEN_AM));
+        }
+
+        const fullDayPunchOut = punchIn + FULL_DAY - lateLeave;
+        const earliestLeavePunchOut = punchIn + (FULL_DAY - MIN_HOURLY);
+
+        let halfDayCard = "";
+        if (punchIn >= EIGHT_AM && punchIn <= TEN_AM) {
+          const halfDayPunchOut = punchIn + HALF_DAY;
+          halfDayCard = `
+            <div class="section">
+              <h2>Half Day <span class="pill">4.5 hrs</span></h2>
+              <div class="line"><b>Punch‑out:</b> ${formatTime(halfDayPunchOut)}</div>
+            </div>
+          `;
+        }
+
+        result.innerHTML = `
+          <div class="result-grid case1">
+            <div class="section">
+              <h2>Full Day <span class="pill">Planning</span></h2>
+              <div class="line"><b>Punch‑out:</b> ${formatTime(fullDayPunchOut)}</div>
+              <div class="line"><b>Hourly Leave:</b> ${formatDuration(lateLeave)}</div>
+            </div>
+
+            ${halfDayCard}
+
+            <div class="section">
+              <h2>Earliest Leave <span class="pill">2‑hr Leave</span></h2>
+              <div class="line"><b>Punch‑out:</b> ${formatTime(earliestLeavePunchOut)}</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      /* =================================================
+         CASE 2: Punch-out entered
+         ================================================= */
+      if (punchOut <= punchIn) {
+        result.innerHTML = `<div class="error">Punch‑out must be after punch‑in.</div>`;
+        return;
+      }
+
+      const worked = punchOut - punchIn;
+
+      if (worked >= FULL_DAY) {
+        result.innerHTML = `
+          <div class="section">
+            <h2>No Leave Required</h2>
+            <div class="line"><b>Worked:</b> ${formatDuration(worked)}</div>
+            <div class="line ok">✅ 9 hours requirement is met.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const shortage = FULL_DAY - worked;
+      const totalHourlyLeave = Math.max(MIN_HOURLY, roundUp15(shortage));
+
+      let recommendationHtml = "";
+
+      if (punchIn <= TEN_AM) {
+        let leaveStart = punchOut;
+        let leaveEnd = punchOut + totalHourlyLeave;
+
+        if (leaveEnd > SEVEN_PM) {
+          leaveEnd = SEVEN_PM;
+          leaveStart = SEVEN_PM - totalHourlyLeave;
+        }
+
+        recommendationHtml = `
+          <div class="line"><b>Recommended leave:</b> ${formatTime(leaveStart)} – ${formatTime(leaveEnd)}</div>
+          <div class="muted">Applied after work.</div>
+        `;
+      } else {
+        const roundedMorningEnd = ceilClockTo15(punchIn);
+        const maxMorningPossible = Math.max(0, roundedMorningEnd - EIGHT_AM);
+
+        if (maxMorningPossible >= totalHourlyLeave) {
+          const leaveStart = roundedMorningEnd - totalHourlyLeave;
+          const leaveEnd = roundedMorningEnd;
+
+          recommendationHtml = `
+            <div class="line"><b>Recommended leave:</b> ${formatTime(leaveStart)} – ${formatTime(leaveEnd)}</div>
+            <div class="muted">Applied before work.</div>
+          `;
+        } else {
+          let eveningLeave = MIN_HOURLY;
+          let morningLeave = totalHourlyLeave - eveningLeave;
+
+          if (morningLeave < MIN_HOURLY) {
+            morningLeave = MIN_HOURLY;
+            eveningLeave = Math.max(MIN_HOURLY, roundUp15(totalHourlyLeave - morningLeave));
+          }
+
+          if (morningLeave > maxMorningPossible) {
+            morningLeave = maxMorningPossible;
+            eveningLeave = Math.max(MIN_HOURLY, roundUp15(totalHourlyLeave - morningLeave));
+          }
+
+          const morningStart = Math.max(EIGHT_AM, roundedMorningEnd - morningLeave);
+          const morningEnd = roundedMorningEnd;
+
+          let eveningStart = punchOut;
+          let eveningEnd = punchOut + eveningLeave;
+
+          if (eveningEnd > SEVEN_PM) {
+            eveningEnd = SEVEN_PM;
+            eveningStart = SEVEN_PM - eveningLeave;
+          }
+
+          recommendationHtml = `
+            <div class="split-block">
+              <div class="line"><b>Morning leave:</b> ${formatTime(morningStart)} – ${formatTime(morningEnd)}</div>
+              <div class="line"><b>Evening leave:</b> ${formatTime(eveningStart)} – ${formatTime(eveningEnd)}</div>
+            </div>
+            <div class="muted">
+              Split leave is required because the full leave cannot fit before punch‑in.
+              Each split block follows the minimum 2‑hour and 15‑minute increment rule.
+            </div>
+          `;
+        }
+      }
+
+      let halfDaySuggestion = "";
+      if (totalHourlyLeave > 4 * 60 && totalHourlyLeave < 4.5 * 60) {
+        halfDaySuggestion = `<div class="warn">⚠ Consider Half Day instead.</div>`;
+      }
+
+      let additionalHalfDayLine = "";
+      const workedInHalfDayRange = worked >= 4 * 60 && worked <= 4.5 * 60;
+
+      if (workedInHalfDayRange) {
+        if (punchIn >= EIGHT_AM && punchIn <= TEN_AM) {
+          additionalHalfDayLine = `
+            <div class="line"><b>Additional Suggestion:</b> Consider <b>Second Half Leave</b>.</div>
+          `;
+        } else if (punchOut >= FIVE_PM && punchOut <= SEVEN_PM) {
+          additionalHalfDayLine = `
+            <div class="line"><b>Additional Suggestion:</b> Consider <b>First Half Leave</b>.</div>
+          `;
+        }
+      }
+
+      result.innerHTML = `
+        <div class="section">
+          <h2>Hourly Leave Recommendation</h2>
+          <div class="line"><b>Worked:</b> ${formatDuration(worked)}</div>
+          <div class="line"><b>Shortage:</b> ${formatDuration(shortage)}</div>
+          <div class="line"><b>Base Hourly Leave Required:</b> ${formatDuration(totalHourlyLeave)}</div>
+          <br>
+          ${recommendationHtml}
+          ${halfDaySuggestion}
+          ${additionalHalfDayLine}
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
